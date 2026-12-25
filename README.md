@@ -1,4 +1,4 @@
-# TSR Planner
+# Wealth Planner
 
 **Tax · Stocks · Retirement** — a self-help planning web app for high earners. It runs in any modern browser on desktop or phone (add it to your home screen for an app-like experience). Everything is in one self-contained `index.html` with no build step and no server.
 
