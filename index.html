@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0e0e0e">
+<title>Wealth Tax Planner</title>
+<meta name="claude:search" content="A personal wealth planning app for high earners that works on desktop and phone. Enter income, account balances and holdings to get tax-saving investment strategies, hold/trim/sell signals for stocks with tax impact, a growth-stock scoring screener, and a retirement plan covering 401(k), IRA and Roth growth, withdrawal order, Roth conversions and Social Security claiming age. Styled like a crisp timetable with black, white and signal red.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400;62..125,600;112,800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, exact, a private-bank statement crossed with a railway timetable.
+   IDEA: a personal financial timetable — every recommendation has a number and a time.
+   PICTURE: live hero figures per view + a stacked balance chart across your lifetime.
+   COLOUR and TYPE: white/black, signal red #e4002b accent, one grey; Archivo wide 800 for figures.
+   LAYOUT: strict left edge, sticky top tabs (bottom bar on phones), cards in one column on mobile. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f1f1f1);--mut:light-dark(#666,#9c9c9c);--line:light-dark(#e3e3e3,#2a2a2a);--soft:light-dark(#f5f5f5,#171717);--red:#e4002b;--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--good:light-dark(#006c10,#53c556);--warn:light-dark(#a86a00,#fbb315);--bad:light-dark(#c4001f,#ff5a6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3{font-stretch:112%;font-weight:800;line-height:1.08;margin:0;text-wrap:balance}
+h2{font-size:clamp(26px,4vw,40px)}h3{font-size:19px;font-weight:600;font-stretch:100%}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,16px);max-width:1240px;margin:0 auto}
+.mut{color:var(--mut)}.sm{font-size:13.5px}.r{text-align:right}.nw{white-space:nowrap}
+.fig{position:relative;min-height:320px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8em!important;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{border-top:6px solid var(--ink);position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.hd{display:flex;align-items:center;gap:20px;max-width:1240px;margin:0 auto;padding:10px max(4vw,16px)}
+.brand{font-stretch:125%;font-weight:800;font-size:19px;letter-spacing:-.01em;white-space:nowrap}.brand b{color:var(--red)}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav a{display:flex;align-items:center;min-height:44px;padding:0 14px;text-decoration:none;color:var(--mut);font-weight:600;border-bottom:3px solid transparent}
+nav a[aria-current=page]{color:var(--ink);border-color:var(--red)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media(max-width:760px){nav{position:fixed;bottom:0;left:0;right:0;margin:0;background:var(--bg);border-top:1px solid var(--line);justify-content:space-around;gap:0;padding-bottom:env(safe-area-inset-bottom);flex-wrap:nowrap}nav a{flex:1;justify-content:center;padding:0 4px;font-size:13px;border-bottom:0;border-top:3px solid transparent}nav a[aria-current=page]{border-top-color:var(--red)}body{padding-bottom:72px}}
+.disc{background:var(--soft);font-size:13px;color:var(--mut);padding:8px max(4vw,16px);text-align:center}
+</style>
+<header><div class="hd"><div class="brand">Wealth<b>/</b>Planner</div>
+<nav id="nav"><a href="#profile">Profile</a><a href="#taxes">Taxes</a><a href="#stocks">Stocks</a><a href="#retirement">Retirement</a><a href="#plan">Action plan</a></nav></div></header>
+<div class="disc">Educational planning tool using 2027 federal figures (IRS, SSA). Not tax, legal or investment advice — confirm with a CPA or fiduciary advisor before acting.</div>
+
+<style>
+.view{display:none}.view.on{display:block}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:0;border-top:2px solid var(--ink);margin:18px 0 28px}
+.kpi{padding:14px 16px 16px 0;border-bottom:1px solid var(--line)}
+.kpi .v{font-stretch:112%;font-weight:800;font-size:clamp(30px,4.6vw,48px);line-height:1.05;white-space:nowrap}
+.kpi .v.red{color:var(--red)}.kpi .l{font-size:14px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px}
+.card{border-top:2px solid var(--ink);padding-top:12px}
+.card+.card{margin-top:0}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px 20px;margin-top:10px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+label.f input,label.f select{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-bottom:2px solid var(--ink);background:var(--bg);border-radius:0;width:100%}
+label.ck{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}
+label.ck input{width:22px;height:22px;accent-color:var(--red)}
+fieldset{border:0;padding:0;margin:0 0 28px}legend{font-weight:800;font-stretch:112%;font-size:20px;padding:0;margin-bottom:2px}
+.btn{min-height:44px;padding:0 18px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.rec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.rec h3{font-size:17px}.rec p{margin:2px 0 0;font-size:15px;color:var(--mut);grid-column:1/-1}
+.rec .amt{font-weight:800;font-stretch:112%;font-size:20px;white-space:nowrap;text-align:right}
+.tag{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 8px;border:1px solid currentColor;margin-right:6px;white-space:nowrap}
+table{border-collapse:collapse;width:100%}th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:13px;color:var(--mut);font-weight:600}
+td input,td select{width:100%;min-height:40px;padding:6px;border:1px solid var(--line);background:var(--bg)}
+td input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--red)}
+.bars .b{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;padding:6px 0;font-size:15px}
+.bars .t{height:14px;background:var(--soft);position:relative}.bars .t i{position:absolute;inset:0 auto 0 0;background:var(--s1);border-radius:0 4px 4px 0}
+.bars .t i.alt{background:var(--s3)}
+.badge{font-weight:700;font-size:13px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.b-sell{background:var(--bad);color:#fff}.b-trim{background:#f18a59;color:#111}.b-hold{background:var(--soft);color:var(--ink);border:1px solid var(--line)}.b-harv{background:var(--s1);color:#fff}.b-wait{background:#fbb315;color:#111}.b-buy{background:var(--good);color:#fff}
+.note{font-size:13.5px;color:var(--mut);margin-top:8px}
+.tl{list-style:none;padding:0;margin:0}.tl li{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tl .a{font-weight:800;font-stretch:112%;font-size:26px;line-height:1}.tl .a small{display:block;font-size:12px;font-weight:400;color:var(--mut);font-stretch:100%}
+.tl li.now .a{color:var(--red)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin:6px 0}.legend span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--ink);padding:8px 10px;font-size:13px;line-height:1.45;white-space:nowrap;display:none;z-index:3}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;display:none;z-index:40}
+</style>
+
+<!-- PROFILE -->
+<section class="view band" id="v-profile">
+<h2>Your financial profile</h2>
+<p class="mut" style="max-width:62ch">Every recommendation in the app is computed from these numbers. They're saved only in this browser on this device. Sample figures are pre-filled — replace them with yours.</p>
+<div class="row" style="margin:6px 0 22px"><button class="btn ghost" id="resetBtn" type="button">Reset to sample</button></div>
+<form id="pf" onsubmit="return false">
+<fieldset><legend>Household &amp; income</legend><div class="form">
+<label class="f">Filing status<select id="fs"><option value="mfj">Married filing jointly</option><option value="single">Single / head of household</option></select></label>
+<label class="f">Your birth year<input id="birth" type="number" inputmode="numeric"></label>
+<label class="f">Your W-2 wages ($/yr)<input id="wages" type="number" inputmode="numeric"></label>
+<label class="f">Spouse W-2 wages ($/yr)<input id="swages" type="number" inputmode="numeric"></label>
+<label class="f">Interest, non-qualified dividends, short-term gains<input id="otherOrd" type="number" inputmode="numeric"></label>
+<label class="f">Qualified dividends + long-term gains<input id="pref" type="number" inputmode="numeric"></label>
+<label class="f">State income tax rate (%)<input id="state" type="number" step="0.1" inputmode="decimal"></label>
+<label class="f">Itemized deductions (0 = standard)<input id="itemized" type="number" inputmode="numeric"></label>
+<label class="f">Annual charitable giving<input id="giving" type="number" inputmode="numeric"></label>
+</div></fieldset>
+<fieldset><legend>Contributions this year</legend><div class="form">
+<label class="f">Your pre-tax 401(k) deferral<input id="k401pre" type="number" inputmode="numeric"></label>
+<label class="f">Your Roth 401(k) deferral<input id="k401roth" type="number" inputmode="numeric"></label>
+<label class="f">Employer match / profit share<input id="match" type="number" inputmode="numeric"></label>
+<label class="f">After-tax 401(k) (mega backdoor)<input id="afterTax" type="number" inputmode="numeric"></label>
+<label class="f">New savings into brokerage ($/yr)<input id="taxSave" type="number" inputmode="numeric"></label>
+<label class="ck"><input type="checkbox" id="planAfterTax"> My 401(k) allows after-tax contributions with in-plan Roth conversion</label>
+<label class="ck"><input type="checkbox" id="hdhp"> I'm on an HSA-eligible high-deductible health plan</label>
+</div></fieldset>
+<fieldset><legend>Account balances today</legend><div class="form">
+<label class="f">401(k) / 403(b) pre-tax<input id="bal401k" type="number" inputmode="numeric"></label>
+<label class="f">Traditional / rollover IRA<input id="balIRA" type="number" inputmode="numeric"></label>
+<label class="f">Roth IRA + Roth 401(k)<input id="balRoth" type="number" inputmode="numeric"></label>
+<label class="f">Taxable brokerage (stocks/funds)<input id="balTax" type="number" inputmode="numeric"></label>
+<label class="f">Cash &amp; bonds held in taxable accounts<input id="cash" type="number" inputmode="numeric"></label>
+</div></fieldset>
+<fieldset><legend>Retirement goals</legend><div class="form">
+<label class="f">Target retirement age<input id="retireAge" type="number" inputmode="numeric"></label>
+<label class="f">Spending in retirement ($/yr, today's dollars)<input id="spend" type="number" inputmode="numeric"></label>
+<label class="f">Your Social Security at full retirement age ($/mo)<input id="pia" type="number" inputmode="numeric"></label>
+<label class="f">Spouse Social Security at FRA ($/mo)<input id="spia" type="number" inputmode="numeric"></label>
+<label class="f">Plan to age (longevity)<input id="lifeExp" type="number" inputmode="numeric"></label>
+<label class="f">Expected portfolio return (%/yr)<input id="ret" type="number" step="0.1" inputmode="decimal"></label>
+<label class="f">Inflation (%/yr)<input id="infl" type="number" step="0.1" inputmode="decimal"></label>
+<label class="f">State tax rate in retirement (%)<input id="stateRet" type="number" step="0.1" inputmode="decimal"></label>
+<label class="f">Risk tolerance<select id="risk"><option value="conservative">Conservative</option><option value="moderate">Moderate</option><option value="aggressive">Aggressive</option></select></label>
+</div></fieldset>
+</form>
+<p class="note">Get your Social Security estimate from your my Social Security account at <a href="https://www.ssa.gov/myaccount/">ssa.gov/myaccount</a>.</p>
+</section>
+
+<!-- TAXES -->
+<section class="view band" id="v-taxes">
+<h2 id="taxTitle">Tax strategy</h2>
+<div class="hero" id="taxHero"></div>
+<div class="grid">
+<div class="card"><h3>Strategies ranked by estimated annual savings</h3><div id="taxRecs"></div></div>
+<div>
+<div class="card"><h3>Short-term vs long-term: what waiting saves</h3>
+<div class="form"><label class="f">Gain you're considering realizing ($)<input id="gainIn" type="number" value="50000" inputmode="numeric"></label></div>
+<div class="bars" id="stlt" style="margin-top:10px"></div><p class="note" id="stltNote"></p></div>
+<div class="card" style="margin-top:28px"><h3>Steady income: after-tax yield in a taxable account</h3>
+<p class="note">Edit yields to match today's quotes. Ranked by what you keep after federal, NIIT and state tax.</p>
+<div class="scroll"><table id="yldT"><thead><tr><th>Income source</th><th class="r">Yield %</th><th class="r">After-tax %</th><th>Best account</th></tr></thead><tbody></tbody></table></div>
+</div>
+</div>
+</div>
+<div class="card" style="margin-top:32px"><h3>Diversified mix for <span id="riskLbl"></span> risk — with tax-smart placement</h3>
+<p class="note">Long-term core for low-turnover growth taxed at long-term rates; income sleeves placed where their tax drag is lowest; short-term trading kept inside IRAs/Roth, where short-term gains aren't taxed.</p>
+<div class="scroll"><table class="stack" id="mixT"><thead><tr><th>Building block</th><th class="r">Target</th><th>Role</th><th>Hold it in</th><th>Why</th></tr></thead><tbody></tbody></table></div>
+</div>
+</section>
+
+<!-- STOCKS -->
+<section class="view band" id="v-stocks">
+<h2>Stock signals: sell into headwinds, buy for growth</h2>
+<div class="hero" id="stkHero"></div>
+<div class="card"><h3>Your holdings — hold / trim / sell / harvest, with tax impact</h3>
+<p class="note">Enter positions from your broker and tick any headwinds you see coming (stretched valuation, slowing earnings, sector or macro pressure, broken thesis). The app weighs them against tax cost, holding period and concentration. Rows marked "sample" are placeholders.</p>
+<div class="scroll"><table class="stack" id="hT"><thead><tr><th>Ticker</th><th>Account</th><th class="r">Shares</th><th class="r">Cost/sh</th><th class="r">Price</th><th>Bought</th><th>Valuation stretched</th><th>Earnings slowing</th><th>Sector / macro headwind</th><th>Thesis broken</th><th>Signal</th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="row" style="margin-top:12px"><button class="btn ghost" type="button" id="addH">Add holding</button></div>
+</div>
+<div class="card" style="margin-top:32px"><h3>Growth screener — score candidates before you buy</h3>
+<p class="note">Pull the figures from your broker's research page. The score rewards durable growth at a reasonable price (PEG), strong margins and low leverage. It does not fetch live data or name stocks for you.</p>
+<div class="scroll"><table class="stack" id="gT"><thead><tr><th>Ticker</th><th class="r">Revenue growth %</th><th class="r">EPS growth %</th><th class="r">Forward P/E</th><th class="r">Gross margin %</th><th class="r">Debt / equity</th><th class="r">PEG</th><th class="r">Score</th><th>Verdict</th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="row" style="margin-top:12px"><button class="btn ghost" type="button" id="addG">Add candidate</button></div>
+<p class="note" id="buyNote"></p>
+</div>
+</section>
+
+<!-- RETIREMENT -->
+<section class="view band" id="v-retirement">
+<h2 id="retTitle">Retirement plan</h2>
+<div class="hero" id="retHero"></div>
+<div class="row" style="gap:18px;margin-bottom:10px">
+<label class="ck"><input type="checkbox" id="optMax" checked> Max out 401(k) going forward</label>
+<label class="ck"><input type="checkbox" id="optBack" checked> Backdoor Roth IRA each year</label>
+<label class="f" style="flex-direction:row;align-items:center;gap:8px;white-space:nowrap">Social Security claim age<select id="ssPick" style="min-height:44px;padding:6px 10px;border:1px solid var(--line);border-bottom:2px solid var(--ink);background:var(--bg)"><option value="auto">Recommended</option><option>62</option><option>63</option><option>64</option><option>65</option><option>66</option><option>67</option><option>68</option><option>69</option><option>70</option></select></label>
+<label class="f" style="flex-direction:row;align-items:center;gap:8px;white-space:nowrap">Roth-conversion bracket<select id="tgtBr" style="min-height:44px;padding:6px 10px;border:1px solid var(--line);border-bottom:2px solid var(--ink);background:var(--bg)"><option value="0.22">Fill 22%</option><option value="0.24" selected>Fill 24%</option><option value="0.32">Fill 32%</option></select></label>
+</div>
+<div class="card"><h3>Projected balances by account (today's dollars)</h3>
+<div class="legend"><span style="--c:var(--s1)">Pre-tax 401(k)/IRA</span><span style="--c:var(--s2)">Roth</span><span style="--c:var(--s3)">Taxable</span></div>
+<div class="fig" id="balFig"><svg id="balSvg" role="img" aria-label="Stacked area chart of projected balances by age"></svg><div class="tip" id="tip"></div></div>
+</div>
+<div class="grid" style="margin-top:30px">
+<div class="card"><h3>Your retirement timeline</h3><ul class="tl" id="tl"></ul></div>
+<div>
+<div class="card"><h3>Grow your 401(k), IRA &amp; Roth</h3><div id="growRecs"></div></div>
+<div class="card" style="margin-top:28px"><h3>When to claim Social Security</h3><div class="bars" id="ssBars"></div><p class="note" id="ssNote"></p></div>
+</div>
+</div>
+<div class="card" style="margin-top:30px"><h3>Withdrawal strategy compared</h3><div id="stratCmp"></div></div>
+<div class="card" style="margin-top:30px"><h3>Year-by-year withdrawals (recommended strategy)</h3>
+<div class="scroll"><table id="wdT"><thead><tr><th>Age</th><th class="r">Social Security</th><th class="r">401(k)/IRA out</th><th class="r">of which RMD</th><th class="r">Roth conversion</th><th class="r">Taxable out</th><th class="r">Roth out</th><th class="r">Tax</th><th class="r">Total balance</th></tr></thead><tbody></tbody></table></div>
+<p class="note">Simplifications: today's dollars with brackets held constant in real terms; 85% of Social Security taxed; half of each brokerage withdrawal treated as long-term gain; spouse assumed the same age and claiming at the same age. Rule of 55 assumed available from the 401(k) if you leave your employer at 55 or later.</p>
+</div>
+</section>
+
+<!-- PLAN -->
+<section class="view band" id="v-plan">
+<h2>Your action plan</h2>
+<div class="hero" id="planHero"></div>
+<div class="row" style="margin-bottom:10px"><button class="btn" type="button" id="copyPlan">Copy plan as text</button></div>
+<div id="planList"></div>
+<p class="note">Figures use 2027 federal limits: 401(k) $25,500 (+$8,500 at 50+, +$11,750 at ages 60–63), IRA $7,500 (+$1,100 at 50+), Roth IRA phase-out $158k–$173k single / $250k–$260k joint, Social Security wage base $192,300. Catch-up contributions must go to Roth if prior-year FICA wages exceeded $155,000.</p>
+</section>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd=(n,c)=>{n=Math.round(n||0);const a=Math.abs(n);if(c&&a>=1e6)return(n<0?'-':'')+'$'+(a/1e6).toFixed(a>=1e7?1:2)+'M';if(c&&a>=1e4)return(n<0?'-':'')+'$'+Math.round(a/1e3)+'k';return(n<0?'-$':'$')+a.toLocaleString('en-US')};
+const pct=(x,d=1)=>(x*100).toFixed(d)+'%';
+const YEAR=new Date().getFullYear();
+
+/* 2027 federal figures */
+const BR={single:[[12800,.10],[52025,.12],[109125,.22],[208325,.24],[264550,.32],[661375,.35],[1e15,.37]],
+          mfj:[[25600,.10],[104050,.12],[218250,.22],[416650,.24],[529100,.32],[793650,.35],[1e15,.37]]};
+const STD={single:16600,mfj:33200},LTCG={single:[51050,563200],mfj:[102100,633600]};
+const NIIT={single:200000,mfj:250000},ROTHPO={single:[158000,173000],mfj:[250000,260000]};
+const K401=25500,C50=8500,C6063=11750,IRA=7500,IRAC=1100,ROTHCU=155000;
+const UL={72:27.4,73:26.5,74:25.5,75:24.6,76:23.7,77:22.9,78:22,79:21.1,80:20.2,81:19.4,82:18.5,83:17.7,84:16.8,85:16,86:15.2,87:14.4,88:13.7,89:12.9,90:12.2,91:11.5,92:10.8,93:10.1,94:9.5,95:8.9,96:8.4,97:7.8,98:7.3,99:6.8,100:6.4};
+
+const SAMPLE={fs:'mfj',birth:1981,wages:380000,swages:120000,otherOrd:12000,pref:25000,state:9.3,itemized:0,giving:15000,
+ k401pre:20000,k401roth:0,match:9000,afterTax:0,taxSave:60000,planAfterTax:true,hdhp:false,
+ bal401k:720000,balIRA:0,balRoth:85000,balTax:450000,cash:120000,
+ retireAge:58,spend:200000,pia:4150,spia:2600,lifeExp:92,ret:7,infl:2.5,stateRet:5,risk:'moderate',
+ holdings:[
+  {t:'MEGA',acct:'Taxable',sh:400,cost:95,px:410,d:'2019-03-14',f:[1,0,0,0],s:1},
+  {t:'CHIP',acct:'Taxable',sh:300,cost:180,px:265,d:'2026-03-02',f:[1,0,1,0],s:1},
+  {t:'BANK',acct:'Taxable',sh:500,cost:88,px:71,d:'2025-08-20',f:[0,1,1,0],s:1},
+  {t:'BIOX',acct:'Taxable',sh:250,cost:140,px:118,d:'2026-06-11',f:[0,0,0,0],s:1},
+  {t:'RETL',acct:'Roth',sh:600,cost:40,px:62,d:'2023-05-09',f:[0,1,1,1],s:1},
+  {t:'INDX',acct:'401k',sh:1200,cost:300,px:520,d:'2018-01-05',f:[0,0,0,0],s:1}],
+ cands:[{t:'GRWA',rg:28,eg:32,pe:34,gm:72,de:.3,s:1},{t:'GRWB',rg:9,eg:6,pe:41,gm:38,de:1.8,s:1},{t:'GRWC',rg:17,eg:21,pe:22,gm:55,de:.6,s:1}]};
+let S;
+try{S=JSON.parse(localStorage.getItem('wtp-v1'))}catch(e){}
+if(!S)S=structuredClone(SAMPLE);
+const save=()=>{try{localStorage.setItem('wtp-v1',JSON.stringify(S))}catch(e){}};
+const FIELDS=['fs','birth','wages','swages','otherOrd','pref','state','itemized','giving','k401pre','k401roth','match','afterTax','taxSave','planAfterTax','hdhp','bal401k','balIRA','balRoth','balTax','cash','retireAge','spend','pia','spia','lifeExp','ret','infl','stateRet','risk'];
+const fillForm=()=>FIELDS.forEach(k=>{const el=$(k);if(el.type==='checkbox')el.checked=!!S[k];else el.value=S[k]});
+fillForm();
+$('pf').addEventListener('input',e=>{const el=e.target;if(!el.id||!FIELDS.includes(el.id))return;S[el.id]=el.type==='checkbox'?el.checked:(el.type==='number'?(parseFloat(el.value)||0):el.value);save();renderAll()});
+$('resetBtn').onclick=()=>{S=structuredClone(SAMPLE);save();fillForm();renderAll();toast('Sample data restored')};
+const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2200)};
+
+/* tax engine */
+const ordTax=(ti,fs)=>{let t=0,p=0;for(const[top,r]of BR[fs]){if(ti>p)t+=(Math.min(ti,top)-p)*r;p=top}return t};
+const margR=(ti,fs)=>{for(const[top,r]of BR[fs])if(ti<top)return r;return .37};
+const topOf=(r,fs)=>BR[fs].find(b=>b[1]===r)[0];
+const cgTax=(O,P,fs)=>{const[a,b]=LTCG[fs];const z=Math.max(0,Math.min(O+P,a)-O),f=Math.max(0,Math.min(O+P,b)-Math.max(O,a));return f*.15+Math.max(0,P-z-f)*.2};
+function taxes(){
+  const fs=S.fs,age=YEAR-S.birth,ded=Math.max(STD[fs],S.itemized||0);
+  const wages=S.wages+(fs==='mfj'?S.swages:0);
+  const agi=wages-S.k401pre+S.otherOrd+S.pref;
+  const O=Math.max(0,agi-S.pref-ded),P=S.pref-Math.max(0,ded-(agi-S.pref));
+  const fed=ordTax(O,fs)+cgTax(O,Math.max(0,P),fs);
+  const nii=S.otherOrd+S.pref,over=Math.max(0,agi-NIIT[fs]),niit=.038*Math.min(nii,over);
+  const addMed=.009*Math.max(0,wages-NIIT[fs]);
+  const st=S.state/100*agi,ord=margR(O,fs),niitOn=over>0?.038:0;
+  const cgR=(O+P>LTCG[fs][1]?.2:O+P>LTCG[fs][0]?.15:0);
+  return{fs,age,ded,wages,agi,O,P,fed,niit,addMed,st,total:fed+niit+addMed+st,ord,niitOn,cgR,
+    stM:ord+niitOn+S.state/100,ltM:cgR+niitOn+S.state/100,defM:ord+S.state/100,eff:(fed+niit+addMed+st)/Math.max(1,wages+S.otherOrd+S.pref)};
+}
+const k401Limit=age=>K401+(age>=60&&age<=63?C6063:age>=50?C50:0);
+
+/* holdings analysis */
+function analyze(T){
+  const tot=S.holdings.reduce((a,h)=>a+h.sh*h.px,0)||1,today=new Date();
+  return S.holdings.map(h=>{
+    const v=h.sh*h.px,g=v-h.sh*h.cost,days=Math.floor((today-new Date(h.d+'T12:00'))/864e5),lt=days>365,w=v/tot;
+    const sc=h.f[0]+h.f[1]+h.f[2]+2*h.f[3],taxable=h.acct==='Taxable';
+    const rate=lt?T.ltM:T.stM;let a,why,imp=0;
+    if(!taxable){
+      if(sc>=3){a='Sell';why='Multiple headwinds; sale is tax-free inside a '+h.acct+' — rotate into a stronger holding.'}
+      else if(sc>=2||w>.15){a='Trim';why=(w>.15?'Position is '+pct(w,0)+' of holdings. ':'')+'Tax-free to rebalance here.'}
+      else{a='Hold';why='No major headwinds flagged; no tax drag on gains in this account.'}
+    }else if(g<0){
+      imp=-g*(lt?T.ltM:T.stM);
+      a='Harvest';why=sc>=1?'Loss plus headwinds: sell and bank a '+usd(-g)+' capital loss.':'Sell to bank the loss and buy a similar (not identical) fund; avoid rebuying within 30 days (wash-sale rule).';
+    }else{
+      const toLT=366-days;
+      if(!lt&&toLT<=120&&sc<3){a='Wait';imp=g*(T.stM-T.ltM);why='Becomes long-term in '+toLT+' days — waiting cuts the tax on this gain by about '+usd(imp)+'.'}
+      else if(sc>=3){a='Sell';imp=-g*rate;why='Strong headwinds outweigh the '+usd(g*rate)+' tax bill. Pair with harvested losses to offset.'}
+      else if(sc>=2||w>.2){a='Trim';imp=-g*rate*.33;why=(w>.2?'Concentrated at '+pct(w,0)+'. ':'')+'Trim about a third; consider gifting appreciated shares to a donor-advised fund instead of selling.'}
+      else{a='Hold';why='Deferring tax keeps compounding working; '+(lt?'long-term':'short-term')+' tax if sold now: '+usd(g*rate)+'.'}
+    }
+    return{...h,v,g,days,lt,w,sc,a,why,imp};
+  });
+}
+const BCLS={Sell:'b-sell',Trim:'b-trim',Hold:'b-hold',Harvest:'b-harv',Wait:'b-wait'};
+
+/* social security */
+const fraOf=b=>b>=1960?67:b<=1954?66:66+(b-1954)*2/12;
+const ssFactor=(a,fra)=>{const m=Math.round((fra-a)*12);if(m>=0)return m<=36?1-m*5/900:1-.2-(m-36)*5/1200;return 1+(-m)*(2/300)};
+function ssBest(T){
+  const fra=fraOf(S.birth),pia=(S.pia+(S.fs==='mfj'?S.spia:0))*12,L=S.lifeExp,out=[];
+  for(let a=62;a<=70;a++)out.push({a,ann:pia*ssFactor(a,fra),life:pia*ssFactor(a,fra)*Math.max(0,L-a+1)});
+  const best=out.reduce((m,x)=>x.life>m.life?x:m);return{fra,out,best};
+}
+
+/* retirement simulation */
+function simulate(T,strategy,claim){
+  const fs=S.fs,r=(1+S.ret/100)/(1+S.infl/100)-1,age0=YEAR-S.birth,R=S.retireAge,L=S.lifeExp;
+  const fra=fraOf(S.birth),rmdAge=S.birth>=1960?75:73,tgt=+$('tgtBr').value,st=S.stateRet/100;
+  let pre=S.bal401k+S.balIRA,roth=S.balRoth,tax=S.balTax+S.cash;const rows=[];let life=0;
+  const ssAnn=(S.pia+(S.fs==='mfj'?S.spia:0))*12*ssFactor(claim,fra);
+  for(let age=age0;age<=L;age++){
+    const snap={age,pre,roth,tax};
+    if(age<R){
+      const lim=k401Limit(age),catchRoth=age>=50&&T.wages>ROTHCU;
+      const empPre=$('optMax').checked?(catchRoth?K401:lim):S.k401pre;
+      const empRoth=$('optMax').checked?(catchRoth?lim-K401:0):S.k401roth;
+      pre=pre*(1+r)+empPre+S.match;
+      roth=roth*(1+r)+empRoth+S.afterTax+($('optBack').checked?IRA+(age>=50?IRAC:0):0);
+      tax=tax*(1+r)+S.taxSave;rows.push({...snap,phase:'acc'});continue;
+    }
+    const ss=age>=claim?ssAnn:0,need=Math.max(0,S.spend-ss*0);const canPre=age>=59.5||R>=55;
+    const rmd=age>=rmdAge?pre/(UL[Math.min(age,100)]||6.4):0;
+    let draw;
+    if(strategy==='fill'){const room=Math.max(0,topOf(tgt,fs)+STD[fs]-.85*ss);draw=Math.min(pre,Math.max(rmd,room))}
+    else draw=Math.min(pre,rmd);
+    const calcTax=d=>ordTax(Math.max(0,d+.85*ss-STD[fs]),fs)+st*d;
+    let tx=calcTax(draw);
+    let spendable=(canPre?draw:0)-tx+ss,conv=canPre?0:draw,fromTax=0,fromRoth=0;
+    if(spendable>S.spend){const ex=spendable-S.spend;if(strategy==='fill')conv+=ex;else tax+=ex;spendable=S.spend}
+    let short=S.spend-spendable;
+    if(short>0&&tax>0){const g=Math.min(tax,short/(1-.5*(.15+st)));fromTax=g;tax-=g;short-=g*(1-.5*(.15+st));tx+=g*.5*(.15+st)}
+    if(short>0&&strategy==='conv'&&canPre&&pre>draw){const m=margR(Math.max(0,draw+.85*ss-STD[fs]),fs)+st;const g=Math.min(pre-draw,short/(1-m));draw+=g;short-=g*(1-m);tx=calcTax(draw)+fromTax*.5*(.15+st)}
+    if(short>0&&roth>0){const g=Math.min(roth,short);fromRoth=g;roth-=g;short-=g}
+    pre-=draw;roth+=conv;life+=tx;
+    rows.push({...snap,phase:'ret',ss,draw,rmd:Math.min(rmd,draw),conv,fromTax,fromRoth,tx,short:Math.max(0,short)});
+    pre*=1+r;roth*=1+r;tax*=1+r;
+  }
+  const last=rows[rows.length-1],end=last.pre*(1-.24)+last.roth+last.tax;
+  return{rows,life,end,fail:rows.find(x=>x.short>1)};
+}
+
+/* ------- render: taxes ------- */
+function kpis(el,arr){el.innerHTML=arr.map(([v,l,red])=>`<div class="kpi"><div class="v${red?' red':''}">${v}</div><div class="l">${l}</div></div>`).join('')}
+function taxRecs(T,H){
+  const R=[],lim=k401Limit(T.age),catchRoth=T.age>=50&&T.wages>ROTHCU,preLim=catchRoth?K401:lim;
+  const unused=Math.max(0,preLim-S.k401pre-S.k401roth);
+  if(unused>0)R.push({t:'Max your pre-tax 401(k)',d:`You have ${usd(unused)} of unused deferral room (limit ${usd(lim)} at your age${catchRoth?'; your catch-up must be Roth because wages exceed $155,000':''}). At a ${pct(T.defM)} combined marginal rate, pre-tax beats Roth for you today.`,v:unused*T.defM,tag:'Retirement'});
+  if(S.hdhp)R.push({t:'Fund an HSA to the family/self limit',d:'Deductible going in, tax-free growth, tax-free out for medical costs. Invest it rather than spending it — it becomes a stealth retirement account.',v:4400*T.defM,tag:'Health'});
+  const loss=H.filter(h=>h.a==='Harvest').reduce((a,h)=>a+h.imp,0);
+  if(loss>0)R.push({t:'Harvest capital losses',d:'Bank losses in your taxable account to offset gains (and up to $3,000 of ordinary income). Swap into a similar fund to stay invested; avoid repurchase for 30 days.',v:loss,tag:'Capital gains'});
+  const wait=H.filter(h=>h.a==='Wait').reduce((a,h)=>a+h.imp,0);
+  if(wait>0)R.push({t:'Wait for long-term treatment before selling',d:`Short-term gains are taxed at ${pct(T.stM)}; long-term at ${pct(T.ltM)}. Some of your positions cross the one-year mark soon.`,v:wait,tag:'Capital gains'});
+  const Y=yields(T),muni=Y.find(y=>y.k==='muni'),cd=Y.find(y=>y.k==='cd');
+  if(S.cash>0&&muni.at>cd.at)R.push({t:'Move taxable cash & bonds to munis/Treasuries',d:`Your ${usd(S.cash)} in taxable cash and bonds keeps ${cd.at.toFixed(2)}% in CDs/corporates vs ${muni.at.toFixed(2)}% in in-state munis. Keep 6 months' spending liquid; ladder the rest.`,v:S.cash*.8*(muni.at-cd.at)/100,tag:'Income'});
+  if(S.giving>0)R.push({t:'Give appreciated stock, bunch through a donor-advised fund',d:'Donating long-held shares instead of cash avoids the capital-gains tax and still earns the deduction. Bunching several years into a DAF clears the standard deduction. Since 2026, itemized gifts face a 0.5%-of-AGI floor and the 37% bracket\'s benefit is capped at 35%.',v:S.giving*.6*T.ltM,tag:'Charity'});
+  if(T.agi>ROTHPO[T.fs][1])R.push({t:'Backdoor Roth IRA',d:`Income is above the Roth limit, so contribute ${usd(IRA+(T.age>=50?IRAC:0))} to a non-deductible IRA and convert.${S.balIRA>0?' Roll your '+usd(S.balIRA)+' traditional IRA into the 401(k) first to avoid the pro-rata tax.':''}`,v:0,tag:'Retirement'});
+  if(S.planAfterTax)R.push({t:'Mega backdoor Roth',d:'Your plan allows after-tax contributions with in-plan conversion — fill up to the plan\'s annual additions limit (IRS Notice 2026-66) for large tax-free Roth growth.',v:0,tag:'Retirement'});
+  R.push({t:'Place assets by tax efficiency',d:'Bonds, REITs and active/short-term trading in 401(k)/IRA; highest-growth assets in Roth; broad index ETFs and munis in taxable.',v:Math.min(S.balTax,1e7)*.003,tag:'Location'});
+  R.push({t:'Diversify income beyond W-2',d:'Direct real estate (depreciation shelters rent; 1031 exchanges defer gains), qualified dividends taxed at long-term rates, and Qualified Opportunity Fund investments to defer reinvested gains.',v:0,tag:'Income'});
+  if(T.niitOn)R.push({t:'Manage the 3.8% net investment income tax',d:`Your income is ${usd(T.agi-NIIT[T.fs])} over the NIIT threshold. Munis, retirement-account income, and timing gains into low-income years avoid it.`,v:0,tag:'Capital gains'});
+  return R.sort((a,b)=>b.v-a.v);
+}
+function yields(T){
+  const st=S.state/100,f=T.ord,n=T.niitOn,base=[['cd','CDs / corporate bonds',5.0],['tsy','US Treasuries',4.3],['muni','In-state municipal bonds',3.4],['qd','Qualified-dividend stocks/ETFs',2.6],['reit','REITs',4.6]];
+  S.y=S.y||{};
+  return base.map(([k,n2,d])=>{const y=S.y[k]??d;let r,acct;
+    if(k==='cd'){r=f+n+st;acct='401(k) / IRA'}if(k==='tsy'){r=f+n;acct='Taxable (high-tax state) or IRA'}
+    if(k==='muni'){r=0;acct='Taxable'}if(k==='qd'){r=T.cgR+n+st;acct='Taxable'}if(k==='reit'){r=f*.8+n+st;acct='IRA / Roth'}
+    return{k,n:n2,y,at:y*(1-r),acct}}).sort((a,b)=>b.at-a.at);
+}
+const MIX={conservative:[['US total-market index',30],['International index',10],['Quality dividend growers',10],['Muni / Treasury ladder',30],['TIPS & short-term Treasuries',10],['REITs',5],['Cash reserve',5]],
+ moderate:[['US total-market index',40],['International index',15],['Quality dividend growers',10],['Growth tilt / individual stocks',5],['Muni / Treasury ladder',20],['REITs',5],['Cash reserve',5]],
+ aggressive:[['US total-market index',45],['International index',15],['Growth tilt / individual stocks',15],['Quality dividend growers',5],['Muni / Treasury ladder',10],['REITs / real assets',5],['Cash reserve',5]]};
+const MIXI={'US total-market index':['Long-term growth','Taxable + Roth','Low turnover; gains deferred until you sell, then taxed at long-term rates'],
+'International index':['Diversified growth','Taxable','Foreign tax credit only usable in taxable accounts'],
+'Quality dividend growers':['Steady income','Taxable','Qualified dividends taxed at long-term rates'],
+'Growth tilt / individual stocks':['Higher growth','Roth (short-term trades) / Taxable (long holds)','Fastest-growing assets compound tax-free in Roth; trade short-term only inside IRAs'],
+'Muni / Treasury ladder':['Steady income','Munis in taxable; Treasuries in IRA','Munis are federal-tax-free; Treasuries skip state tax'],
+'TIPS & short-term Treasuries':['Inflation hedge','401(k) / IRA','TIPS inflation adjustments are taxed yearly — shelter them'],
+'REITs':['Income + real assets','401(k) / IRA','REIT dividends are mostly ordinary income'],'REITs / real assets':['Income + real assets','401(k) / IRA','REIT dividends are mostly ordinary income'],
+'Cash reserve':['Liquidity','Treasury money market','6–12 months of spending; Treasury funds skip state tax']};
+function renderTaxes(){
+  const T=taxes(),H=analyze(T),R=taxRecs(T,H),sav=R.reduce((a,r)=>a+r.v,0);
+  $('taxTitle').textContent=sav>500?`About ${usd(sav,1)} a year in tax savings on the table`:'Tax strategy';
+  kpis($('taxHero'),[[usd(sav,1),'Estimated annual savings found',1],[usd(T.total,1),`Total tax est. (${pct(T.eff)} effective)`],[pct(T.stM),'Marginal rate: short-term gains'],[pct(T.ltM),'Marginal rate: long-term gains']]);
+  $('taxRecs').innerHTML=R.map(r=>`<div class="rec"><h3><span class="tag">${r.tag}</span>${esc(r.t)}</h3><div class="amt">${r.v>0?usd(r.v)+'/yr':''}</div><p>${esc(r.d)}</p></div>`).join('');
+  const g=+$('gainIn').value||0,a=g*T.stM,b=g*T.ltM,mx=Math.max(a,1);
+  $('stlt').innerHTML=`<div class="b"><span>Sold ≤ 1 year</span><span class="t"><i style="width:${a/mx*100}%;background:var(--s2)"></i></span><span class="r nw">${usd(a,1)}</span></div><div class="b"><span>Held &gt; 1 year</span><span class="t"><i style="width:${b/mx*100}%"></i></span><span class="r nw">${usd(b,1)}</span></div>`;
+  $('stltNote').textContent=`Holding past one year saves ${usd(a-b)} on a ${usd(g)} gain. Put short-term trades in an IRA or Roth, where holding period doesn't matter.`;
+  const Y=yields(T);
+  $('yldT').tBodies[0].innerHTML=Y.map(y=>`<tr><td>${y.n}</td><td class="r"><input data-y="${y.k}" type="number" step="0.1" value="${y.y}" style="max-width:6em;text-align:right"></td><td class="r"><b>${y.at.toFixed(2)}%</b></td><td class="sm">${y.acct}</td></tr>`).join('');
+  $('riskLbl').textContent=S.risk;
+  $('mixT').tBodies[0].innerHTML=MIX[S.risk].map(([n,p])=>{const i=MIXI[n];return`<tr><td><b>${n}</b></td><td class="r nw"><b>${p}%</b></td><td>${i[0]}</td><td>${i[1]}</td><td class="sm mut">${i[2]}</td></tr>`}).join('');
+  return{T,H,R,sav};
+}
+$('gainIn').oninput=renderAll;
+$('yldT').addEventListener('change',e=>{const k=e.target.dataset.y;if(!k)return;S.y=S.y||{};S.y[k]=parseFloat(e.target.value)||0;save();renderAll()});
+
+/* ------- render: stocks ------- */
+function gScore(c){const peg=c.eg>0?c.pe/c.eg:9;let s=0;s+=Math.min(30,c.rg*1.2);s+=Math.min(20,c.eg*.8);s+=peg<1?25:peg<1.5?20:peg<2?12:peg<3?5:0;s+=Math.min(15,c.gm/5);s+=c.de<.5?10:c.de<1?6:c.de<2?2:0;return{peg,s:Math.round(Math.min(100,s))}}
+function renderStocks(T){
+  const H=analyze(T),tb=$('hT').tBodies[0];
+  if(!tb.contains(document.activeElement)){
+  tb.innerHTML=H.map((h,i)=>`<tr data-i="${i}"><td><input data-k="t" value="${esc(h.t)}" style="min-width:5em">${h.s?'<span class="sm mut">sample</span>':''}</td>
+  <td><select data-k="acct">${['Taxable','401k','IRA','Roth'].map(o=>`<option${o===h.acct?' selected':''}>${o}</option>`).join('')}</select></td>
+  <td class="r"><input data-k="sh" type="number" value="${h.sh}"></td><td class="r"><input data-k="cost" type="number" step="0.01" value="${h.cost}"></td><td class="r"><input data-k="px" type="number" step="0.01" value="${h.px}"></td>
+  <td><input data-k="d" type="date" value="${esc(h.d)}"></td>
+  ${h.f.map((v,j)=>`<td><input type="checkbox" data-f="${j}"${v?' checked':''} aria-label="headwind ${j+1}"></td>`).join('')}
+  <td class="sig"></td><td><button class="btn ghost" data-del="${i}" type="button" aria-label="Remove">✕</button></td></tr>`).join('')}
+  H.forEach((h,i)=>{const c=tb.rows[i]?.querySelector('.sig');if(c)c.innerHTML=`<span class="badge ${BCLS[h.a]}">${h.a}</span> <span class="nw sm">${h.g>=0?'+':''}${usd(h.g,1)}${h.acct==='Taxable'?' · '+(h.lt?'LT':'ST'):''}</span><div class="sm mut" style="min-width:16em">${esc(h.why)}</div>`});
+  const tot=H.reduce((a,h)=>a+h.v,0),harv=H.filter(h=>h.a==='Harvest').reduce((a,h)=>a-h.g,0),act=H.filter(h=>h.a!=='Hold').length,top=H.reduce((m,h)=>h.w>m.w?h:m,{w:0});
+  kpis($('stkHero'),[[usd(tot,1),'Holdings value'],[String(act),'Positions needing action',act>0],[usd(harv,1),'Losses available to harvest'],[top.t?pct(top.w,0):'—',top.t?`Largest position (${esc(top.t)})`:'Largest position']]);
+  const gb=$('gT').tBodies[0];
+  if(!gb.contains(document.activeElement)){
+  gb.innerHTML=S.cands.map((c,i)=>`<tr data-i="${i}"><td><input data-k="t" value="${esc(c.t)}" style="min-width:5em">${c.s?'<span class="sm mut">sample</span>':''}</td>${['rg','eg','pe','gm','de'].map(k=>`<td class="r"><input data-k="${k}" type="number" step="0.1" value="${c[k]}"></td>`).join('')}<td class="r peg"></td><td class="r sc"></td><td class="vd"></td><td><button class="btn ghost" data-del="${i}" type="button" aria-label="Remove">✕</button></td></tr>`).join('')}
+  S.cands.forEach((c,i)=>{const r=gb.rows[i];if(!r)return;const g=gScore(c);r.querySelector('.peg').textContent=g.peg.toFixed(2);r.querySelector('.sc').innerHTML='<b>'+g.s+'</b>';r.querySelector('.vd').innerHTML=g.s>=70?'<span class="badge b-buy">Strong candidate</span>':g.s>=45?'<span class="badge b-wait">Watch</span>':'<span class="badge b-hold">Pass</span>'});
+  const rothRoom=k401Limit(T.age);
+  $('buyNote').textContent=`Where to buy: fund long-term growth buys in taxable (you'll pay ${pct(T.ltM)} only when you eventually sell, and nothing if held until death thanks to the step-up in basis) or Roth (never taxed). Do short-term or speculative trades in your IRA/Roth to avoid ${pct(T.stM)} short-term tax. Cap any single stock at ~5–10% of your portfolio.`;
+}
+function bindTable(id,arr){
+  const el=$(id);
+  el.addEventListener('input',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;const o=S[arr][+tr.dataset.i],k=e.target.dataset.k,f=e.target.dataset.f;
+    if(f!==undefined)o.f[+f]=e.target.checked?1:0;else if(k)o[k]=e.target.type==='number'?(parseFloat(e.target.value)||0):e.target.value;o.s=0;save();renderAll()});
+  el.addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(!d)return;S[arr].splice(+d.dataset.del,1);save();el.tBodies[0].innerHTML='';renderAll()});
+}
+bindTable('hT','holdings');bindTable('gT','cands');
+$('addH').onclick=()=>{S.holdings.push({t:'NEW',acct:'Taxable',sh:100,cost:50,px:50,d:new Date().toLocaleDateString('en-CA'),f:[0,0,0,0],s:0});save();$('hT').tBodies[0].innerHTML='';renderAll()};
+$('addG').onclick=()=>{S.cands.push({t:'NEW',rg:15,eg:15,pe:25,gm:50,de:.5,s:0});save();$('gT').tBodies[0].innerHTML='';renderAll()};
+
+/* ------- render: retirement ------- */
+let chartRows=[],chartMarks={};
+function renderRet(T){
+  const ss=ssBest(T),claim=$('ssPick').value==='auto'?ss.best.a:+$('ssPick').value;
+  const A=simulate(T,'fill',claim),B=simulate(T,'conv',claim);
+  const win=(A.end-A.life*0)>=(B.end)?A:B,wn=win===A?'fill':'conv';
+  const ret=win.rows.filter(r=>r.phase==='ret'),first=ret.find(r=>r.draw>0),convYrs=ret.filter(r=>r.conv>1000);
+  const atRet=win.rows.find(r=>r.age===S.retireAge)||win.rows[win.rows.length-1];
+  const totRet=atRet.pre+atRet.roth+atRet.tax,swr=S.spend/Math.max(1,totRet);
+  $('retTitle').textContent=win.fail?`Shortfall from age ${win.fail.age} — raise savings or retire later`:`On track: ${usd(totRet,1)} at ${S.retireAge}, lasting past ${S.lifeExp}`;
+  kpis($('retHero'),[[usd(totRet,1),`Projected at age ${S.retireAge} (today's $)`],[pct(swr),'First-year withdrawal rate',swr>.045],[String(claim),'Claim Social Security at'],[first?`${first.age}`:'—',first?`Start 401(k)/IRA withdrawals (~${usd(first.draw,1)}/yr)`:'401(k)/IRA withdrawals']]);
+  chartRows=win.rows;chartMarks={R:S.retireAge,C:claim};drawChart();
+  const age=T.age,fra=ss.fra,rmdAge=S.birth>=1960?75:73,ev=[
+   [age,'Today','Max contributions; backdoor Roth; harvest losses yearly.'],
+   [50,'Catch-up contributions begin',`+${usd(C50)} to 401(k), +${usd(IRAC)} to IRA. High earners' 401(k) catch-up must be Roth.`],
+   [55,'Rule of 55','Leave your employer in or after the year you turn 55 and withdraw from that 401(k) penalty-free.'],
+   [59.5,'Penalty-free access','All 401(k)/IRA withdrawals free of the 10% penalty.'],
+   [60,'Super catch-up (ages 60–63)',`401(k) catch-up rises to ${usd(C6063)}.`],
+   [S.retireAge,'You retire',wn==='fill'?`Draw about ${usd(first?first.draw:0,1)}/yr from pre-tax accounts, filling the ${pct(+$('tgtBr').value,0)} bracket; convert any excess to Roth.`:`Live on taxable savings first${first?'; start 401(k)/IRA withdrawals of about '+usd(first.draw,1)+'/yr at '+first.age:''}.`],
+   [62,'Earliest Social Security','Claiming here permanently cuts benefits about 30%.'],
+   [63,'Medicare premium look-back','IRMAA surcharges at 65 are based on income at 63 — watch conversion size.'],
+   [65,'Medicare eligibility','Enroll in Parts A/B on time; stop HSA contributions six months before.'],
+   [fra,'Full retirement age','100% of your Social Security benefit.'],
+   [claim,'Claim Social Security',`About ${usd(ss.out.find(o=>o.a===claim).ann/12)}/mo household, plus COLAs.`],
+   [70,'Maximum Social Security','Delayed credits stop at 70 — claim no later.'],
+   [rmdAge,'Required minimum distributions','RMDs from 401(k)/IRA start; Roth IRAs have none.']].filter(e=>e[0]>=age).sort((a,b)=>a[0]-b[0]);
+  $('tl').innerHTML=ev.map(e=>`<li class="${e[0]===age?'now':''}"><div class="a">${Number.isInteger(e[0])?e[0]:'59½'}<small>${S.birth+Math.floor(e[0])}</small></div><div><b>${e[1]}</b><div class="sm mut">${e[2]}</div></div></li>`).join('');
+  const lim=k401Limit(age),catchRoth=age>=50&&T.wages>ROTHCU,G=[];
+  G.push([`401(k): defer ${usd(catchRoth?K401:lim)} pre-tax${catchRoth?' + '+usd(lim-K401)+' Roth catch-up':''}`,`You're in the ${pct(T.ord,0)} federal bracket now and project to fill ${pct(+$('tgtBr').value,0)} in retirement — deduct now, pay less later.`]);
+  G.push([`Roth: backdoor ${usd(IRA+(age>=50?IRAC:0))}/yr${S.planAfterTax?' + mega backdoor':''}`,'Tax-free growth and no RMDs. Hold your highest-growth assets here.']);
+  G.push(['Invest for growth until ~5 years before retiring',`Then build 2–3 years of spending in bonds/cash to avoid selling stocks in a downturn early in retirement. Returns assumed: ${S.ret}% nominal, ${S.infl}% inflation.`]);
+  if(convYrs.length)G.push([`Roth conversions ages ${convYrs[0].age}–${convYrs[convYrs.length-1].age}`,`Convert about ${usd(convYrs.reduce((a,r)=>a+r.conv,0)/convYrs.length,1)}/yr in low-income gap years to shrink future RMDs and taxes.`]);
+  $('growRecs').innerHTML=G.map(g=>`<div class="rec"><h3>${esc(g[0])}</h3><p>${esc(g[1])}</p></div>`).join('');
+  const mx=Math.max(...ss.out.map(o=>o.life));
+  $('ssBars').innerHTML=ss.out.map(o=>`<div class="b"><span>Claim at ${o.a} · ${usd(o.ann/12)}/mo</span><span class="t"><i class="${o.a===ss.best.a?'alt':''}" style="width:${o.life/mx*100}%"></i></span><span class="r nw">${usd(o.life,1)}</span></div>`).join('');
+  const be=(()=>{const e=ss.out[0].ann,l=ss.out[8].ann;let c1=0,c2=0;for(let a=62;a<110;a++){c1+=e;if(a>=70)c2+=l;if(c2>=c1)return a}return 0})();
+  $('ssNote').textContent=`Bars show lifetime household benefits to age ${S.lifeExp} (today's dollars). Waiting to 70 beats claiming at 62 if you live past about ${be}. ${S.fs==='mfj'?'For couples, the higher earner delaying also locks in a bigger survivor benefit.':''} Your full retirement age is ${fra===67?67:fra.toFixed(1)}.`;
+  const nm={fill:`Bracket-fill: draw pre-tax up to the ${pct(+$('tgtBr').value,0)} bracket each year, convert the excess to Roth`,conv:'Conventional: spend taxable first, pre-tax only when needed, Roth last'};
+  $('stratCmp').innerHTML=[['fill',A],['conv',B]].map(([k,s])=>`<div class="rec"><h3>${k===wn?'<span class="badge b-buy">Recommended</span> ':''}${nm[k]}</h3><div class="amt">${usd(s.end,1)}</div><p>Lifetime retirement taxes ${usd(s.life,1)} · after-tax wealth at ${S.lifeExp}: ${usd(s.end,1)} (pre-tax balances counted at 76%)${s.fail?' · runs short at '+s.fail.age:''}</p></div>`).join('');
+  $('wdT').tBodies[0].innerHTML=ret.map(r=>`<tr><td>${r.age}</td><td class="r">${usd(r.ss,1)}</td><td class="r">${usd(r.draw,1)}</td><td class="r">${r.rmd?usd(r.rmd,1):'—'}</td><td class="r">${r.conv>0?usd(r.conv,1):'—'}</td><td class="r">${usd(r.fromTax,1)}</td><td class="r">${usd(r.fromRoth,1)}</td><td class="r">${usd(r.tx,1)}</td><td class="r"><b>${usd(r.pre+r.roth+r.tax,1)}</b></td></tr>`).join('');
+  return{ss,claim,win,wn,first,convYrs,totRet,swr};
+}
+function drawChart(){
+  const s=$('balSvg'),W=s.clientWidth,H=s.clientHeight;if(!W||!chartRows.length)return;
+  const m={l:W<520?44:62,r:12,t:14,b:30},iw=W-m.l-m.r,ih=H-m.t-m.b,n=chartRows.length;
+  const mx=Math.max(...chartRows.map(r=>r.pre+r.roth+r.tax))*1.08||1,x=i=>m.l+i/(n-1)*iw,y=v=>m.t+ih-v/mx*ih;
+  const keys=[['pre','var(--s1)'],['roth','var(--s2)'],['tax','var(--s3)']];let base=chartRows.map(()=>0),paths='';
+  keys.forEach(([k,c])=>{const top=chartRows.map((r,i)=>base[i]+Math.max(0,r[k]));
+    const d='M'+top.map((v,i)=>x(i)+','+y(v)).join('L')+'L'+base.map((v,i)=>x(i)+','+y(v)).reverse().join('L')+'Z';
+    paths+=`<path d="${d}" fill="${c}" stroke="var(--bg)" stroke-width="2" stroke-linejoin="round"/>`;base=top});
+  let grid='';const step=Math.pow(10,Math.floor(Math.log10(mx/4))),st=[1,2,2.5,5,10].map(k=>k*step).find(v=>mx/v<=5);
+  for(let v=0;v<=mx;v+=st)grid+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${usd(v,1)}</text>`;
+  const ev=[[chartMarks.R,'Retire'],[chartMarks.C,'SS']];let mk='';
+  ev.forEach(([a,l],j)=>{const i=chartRows.findIndex(r=>r.age===a);if(i<0)return;mk+=`<line x1="${x(i)}" x2="${x(i)}" y1="${m.t}" y2="${m.t+ih}" stroke="var(--red)" stroke-width="2" stroke-dasharray="${j?'4 3':''}"/><text x="${x(i)+5}" y="${m.t+12+j*15}" font-size="12" font-weight="600" fill="var(--red)">${l} ${a}</text>`});
+  let ax='';const every=W<520?10:5;chartRows.forEach((r,i)=>{if(r.age%every===0)ax+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mut)">${r.age}</text>`});
+  s.innerHTML=grid+paths+`<line x1="${m.l}" x2="${W-m.r}" y1="${m.t+ih}" y2="${m.t+ih}" stroke="var(--mut)"/>`+mk+ax+`<line id="xh" y1="${m.t}" y2="${m.t+ih}" stroke="var(--ink)" visibility="hidden"/><rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent" id="hit"/>`;
+  const tip=$('tip'),xh=s.querySelector('#xh'),hit=s.querySelector('#hit');
+  const mv=e=>{const b=s.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX)-b.left;const i=Math.max(0,Math.min(n-1,Math.round((cx-m.l)/iw*(n-1)))),r=chartRows[i];
+    xh.setAttribute('x1',x(i));xh.setAttribute('x2',x(i));xh.setAttribute('visibility','visible');
+    tip.innerHTML=`<b>Age ${r.age}</b><br>Pre-tax ${usd(r.pre,1)}<br>Roth ${usd(r.roth,1)}<br>Taxable ${usd(r.tax,1)}<br><b>Total ${usd(r.pre+r.roth+r.tax,1)}</b>`;tip.style.display='block';
+    const tw=tip.offsetWidth;tip.style.left=Math.min(W-tw-4,Math.max(4,x(i)+12-(x(i)>W/2?tw+24:0)))+'px';tip.style.top=m.t+8+'px'};
+  hit.addEventListener('mousemove',mv);hit.addEventListener('touchmove',mv,{passive:true});hit.addEventListener('mouseleave',()=>{tip.style.display='none';xh.setAttribute('visibility','hidden')});
+}
+const ro=new ResizeObserver(drawChart);ro.observe($('balSvg'));
+['optMax','optBack','ssPick','tgtBr'].forEach(id=>$(id).addEventListener('change',renderAll));
+
+/* ------- render: plan ------- */
+let planText='';
+function renderPlan(X,Rt,T){
+  const H=analyze(T),items=[];
+  X.R.filter(r=>r.v>0).slice(0,5).forEach(r=>items.push(['This month','Taxes',r.t,r.v>0?usd(r.v)+'/yr saved':'']));
+  H.filter(h=>h.a!=='Hold').forEach(h=>items.push([h.a==='Wait'?'In '+(366-h.days)+' days':'This month','Stocks',`${h.a} ${h.t} (${h.acct})`,h.why]));
+  items.push(['Every January','Retirement',`Max 401(k) and backdoor Roth (${usd(k401Limit(T.age))} + ${usd(IRA)})`,'Front-load if cash flow allows']);
+  items.push(['Every December','Taxes','Harvest losses, rebalance, bunch charitable gifts','Before year-end']);
+  if(Rt.first)items.push([`Age ${Rt.first.age}`,'Retirement',`Start 401(k)/IRA withdrawals of about ${usd(Rt.first.draw,1)}/yr`,Rt.wn==='fill'?'Fill the target bracket; convert any excess to Roth':'After taxable savings run down']);
+  if(Rt.convYrs.length)items.push([`Ages ${Rt.convYrs[0].age}–${Rt.convYrs[Rt.convYrs.length-1].age}`,'Retirement','Annual Roth conversions in gap years','Watch Medicare IRMAA thresholds from 63']);
+  items.push([`Age ${Rt.claim}`,'Retirement','Claim Social Security',`~${usd(Rt.ss.out.find(o=>o.a===Rt.claim).ann/12)}/mo household (today's $)`]);
+  kpis($('planHero'),[[usd(X.sav,1),'Annual tax savings identified',1],[String(items.length),'Actions on your timetable'],[usd(Rt.totRet,1),`Nest egg at ${S.retireAge}`]]);
+  $('planList').innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>When</th><th>Area</th><th>Action</th><th>Detail</th></tr></thead><tbody>${items.map(i=>`<tr><td class="nw"><b>${esc(i[0])}</b></td><td><span class="tag">${i[1]}</span></td><td><b>${esc(i[2])}</b></td><td class="sm mut">${esc(i[3])}</td></tr>`).join('')}</tbody></table></div>`;
+  planText='My wealth action plan\n'+items.map(i=>`- ${i[0]} [${i[1]}] ${i[2]} — ${i[3]}`).join('\n')+'\n\nEducational estimates only; confirm with a CPA or fiduciary advisor.';
+}
+$('copyPlan').onclick=async()=>{try{await navigator.clipboard.writeText(planText);toast('Plan copied')}catch(e){toast('Copy not allowed here — select the table text instead')}};
+
+function renderAll(){const X=renderTaxes();renderStocks(X.T);const Rt=renderRet(X.T);renderPlan(X,Rt,X.T)}
+
+/* routing */
+const VIEWS=['profile','taxes','stocks','retirement','plan'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'taxes';
+  VIEWS.forEach(k=>$('v-'+k).classList.toggle('on',k===v));
+  document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(v==='retirement')requestAnimationFrame(drawChart);try{localStorage.setItem('wtp-view',v)}catch(e){}window.scrollTo(0,0)}
+window.addEventListener('hashchange',route);
+renderAll();route();
+}
+</script>
+</body>
+</html>
